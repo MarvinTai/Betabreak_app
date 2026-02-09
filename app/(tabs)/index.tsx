@@ -1,98 +1,272 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { Colors } from '@/constants/theme';
+import { validateVideoLength } from '@/utils/videoValidation';
+import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import React from 'react';
+import {
+  Alert,
+  SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
+} from 'react-native';
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const router = useRouter();
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const handleUploadVideo = async () => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      
+      if (status !== 'granted') {
+        Alert.alert(
+          'Permission Required',
+          'Please grant photo library access to upload videos.',
+          [{ text: 'OK' }]
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Videos,
+        allowsEditing: false,
+        quality: 1,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        const videoUri = result.assets[0].uri;
+        
+        // Validate video length before proceeding
+        const isValid = await validateVideoLength(videoUri);
+        
+        if (isValid) {
+          router.push({
+            pathname: '/analysis',
+            params: { videoUri }
+          });
+        }
+        // If not valid, validateVideoLength already showed the error alert
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to pick video. Please try again.');
+      console.error(error);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="light-content" />
+      <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.welcomeText}>Welcome back</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.logo}>BETABREAK</Text>
+            <View style={styles.betaBadge}>
+              <Ionicons name="flask" size={10} color={Colors.dark.secondary} />
+              <Text style={styles.betaText}>BETA</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Main Action Grid */}
+        <View style={styles.actionGrid}>
+          {/* Row 1: Upload & History */}
+          <View style={styles.actionRow}>
+            <TouchableOpacity 
+              style={styles.actionBlock}
+              onPress={handleUploadVideo}
+            >
+              <LinearGradient
+                colors={['#1A1A1F', '#222228']}
+                style={styles.actionGradient}
+              >
+                <LinearGradient
+                  colors={[Colors.dark.secondary, Colors.dark.accent]}
+                  style={styles.actionIconBg}
+                >
+                  <Ionicons name="cloud-upload" size={36} color="#FFFFFF" />
+                </LinearGradient>
+                <Text style={styles.actionTitle} numberOfLines={2}>Upload Climb</Text>
+                <Text style={styles.actionSubtitle} numberOfLines={2}>Under 60 sec</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.actionBlock}
+              onPress={() => router.push('/(tabs)/analyze')}
+            >
+              <LinearGradient
+                colors={['#1A1A1F', '#222228']}
+                style={styles.actionGradient}
+              >
+                <LinearGradient
+                  colors={[Colors.dark.primary, Colors.dark.glow]}
+                  style={styles.actionIconBg}
+                >
+                  <Ionicons name="time" size={36} color="#FFFFFF" />
+                </LinearGradient>
+                <Text style={styles.actionTitle} numberOfLines={2}>History</Text>
+                <Text style={styles.actionSubtitle} numberOfLines={2}>Past climbs</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+
+          {/* Row 2: Progress & Training */}
+          <View style={styles.actionRow}>
+            <TouchableOpacity 
+              style={styles.actionBlock}
+              onPress={() => router.push('/progress')}
+            >
+              <LinearGradient
+                colors={['#1A1A1F', '#222228']}
+                style={styles.actionGradient}
+              >
+                <LinearGradient
+                  colors={[Colors.dark.secondary, Colors.dark.accent]}
+                  style={styles.actionIconBg}
+                >
+                  <Ionicons name="stats-chart" size={36} color="#FFFFFF" />
+                </LinearGradient>
+                <Text style={styles.actionTitle} numberOfLines={2}>Progress</Text>
+                <Text style={styles.actionSubtitle} numberOfLines={2}>View stats</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.actionBlock}
+              onPress={() => router.push('/(tabs)/training')}
+            >
+              <LinearGradient
+                colors={['#1A1A1F', '#222228']}
+                style={styles.actionGradient}
+              >
+                <LinearGradient
+                  colors={[Colors.dark.primary, Colors.dark.glow]}
+                  style={styles.actionIconBg}
+                >
+                  <Ionicons name="calendar" size={36} color="#FFFFFF" />
+                </LinearGradient>
+                <Text style={styles.actionTitle} numberOfLines={2}>Training</Text>
+                <Text style={styles.actionSubtitle} numberOfLines={2}>View plans</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    flex: 1,
+    backgroundColor: Colors.dark.background,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    flexGrow: 1,
+    paddingBottom: 60,
+    paddingTop: 20,
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 24,
+  },
+  welcomeText: {
+    fontSize: 15,
+    color: Colors.dark.textSecondary,
+    marginBottom: 12,
+    fontWeight: '500',
+    letterSpacing: 0.5,
+  },
+  titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 12,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  logo: {
+    fontSize: 32,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  betaBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(77, 159, 255, 0.15)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(77, 159, 255, 0.3)',
+  },
+  betaText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: Colors.dark.secondary,
+    letterSpacing: 1,
+  },
+  actionGrid: {
+    flex: 1,
+    paddingHorizontal: 20,
+    gap: 24,
+    justifyContent: 'center',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 20,
+  },
+  actionBlock: {
+    flex: 1,
+    borderRadius: 24,
+    overflow: 'hidden',
+    minHeight: 240,
+  },
+  actionGradient: {
+    flex: 1,
+    padding: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(77, 159, 255, 0.15)',
+  },
+  actionIconBg: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+    shadowColor: Colors.dark.secondary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  actionTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginBottom: 6,
+    letterSpacing: 0.2,
+    textAlign: 'center',
+  },
+  actionSubtitle: {
+    fontSize: 14,
+    color: Colors.dark.textSecondary,
+    fontWeight: '600',
+    textAlign: 'center',
+    letterSpacing: 0.1,
   },
 });
